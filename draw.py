@@ -1,181 +1,96 @@
-"""Render entry.png: a penguin squeezed into a tiny lighthouse lamp room.
+"""Program-drawn entry: a giant penguin whose glowing belly is the lamp.
 
-Disclosed program-drawn picture (no photo, no composite). Drawn at 2x and
-downscaled so edges stay clean at the judge's thumbnail size.
+One gag only. The penguin sits on a lighthouse far too small for it, its
+belly shines warm gold, and one beam reaches one sleepy boat.
 """
-
+from PIL import Image, ImageDraw
 import math
 import random
-from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+S = 2048
+img = Image.new("RGB", (S, S), (13, 27, 62))
+d = ImageDraw.Draw(img, "RGBA")
 
-S = 2
-W = 1024 * S
+# Night sky, darker at the top.
+for y in range(0, 1500):
+    t = y / 1500
+    d.line([(0, y), (S, y)], fill=(int(10 + 26 * t), int(22 + 34 * t), int(58 + 52 * t)))
 
+random.seed(7)
+for _ in range(90):
+    x, y = random.randrange(S), random.randrange(0, 1050)
+    r = random.choice([3, 4, 5, 7])
+    d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 244, 200, 210))
 
-def b(box):
-    return [v * S for v in box]
+# Sea.
+d.rectangle([0, 1480, S, S], fill=(10, 58, 86))
+for row, y in enumerate(range(1580, 2020, 150)):
+    for x in range(-60 + (row % 2) * 180, S, 380):
+        d.arc([x, y, x + 260, y + 80], 180, 360, fill=(90, 170, 205, 130), width=13)
 
+# Light beam first, so the penguin and boat sit on top of it.
+beam = [(760, 860), (1720, 1400), (1720, 1640), (760, 1040)]
+d.polygon(beam, fill=(255, 198, 88, 175))
+beam_core = [(760, 920), (1720, 1470), (1720, 1580), (760, 990)]
+d.polygon(beam_core, fill=(255, 234, 160, 190))
 
-def pt(x, y):
-    return (x * S, y * S)
+# Rocky island.
+d.polygon([(240, 1660), (430, 1460), (900, 1460), (1120, 1660), (1040, 1760), (330, 1760)],
+          fill=(38, 44, 66))
 
+# Tiny lighthouse under the penguin: red and white bands, one dark window.
+lx0, lx1, ly0, ly1 = 500, 880, 1120, 1520
+bands = [(255, 92, 78), (250, 244, 226), (255, 92, 78), (250, 244, 226)]
+for i, colour in enumerate(bands):
+    top = ly0 + i * 100
+    inset_top = 26 - i * 7
+    inset_bot = 19 - i * 7
+    d.polygon([(lx0 + inset_top, top), (lx1 - inset_top, top),
+               (lx1 - inset_bot, top + 100), (lx0 + inset_bot, top + 100)], fill=colour)
+d.rounded_rectangle([655, 1305, 725, 1405], 34, fill=(38, 48, 80))
+# Lamp-room rim the penguin is sitting on.
+d.rounded_rectangle([470, 1055, 910, 1145], 34, fill=(30, 38, 70))
 
-def gradient(top, bottom):
-    img = Image.new("RGB", (W, W), top)
-    draw = ImageDraw.Draw(img)
-    for y in range(W):
-        t = y / W
-        draw.line([(0, y), (W, y)], fill=tuple(
-            round(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
-    return img
+# Giant penguin body.
+body = [250, 150, 1130, 1180]
+d.ellipse(body, fill=(43, 58, 92), outline=(120, 160, 205), width=14)
+# Raised flipper, mid-yawn, on the right.
+d.polygon([(1000, 640), (1280, 380), (1365, 470), (1120, 850)], fill=(43, 58, 92))
+# Resting flipper on the left.
+d.polygon([(330, 620), (150, 980), (300, 1050), (470, 780)], fill=(34, 47, 78))
 
+# Face patch.
+d.ellipse([470, 250, 910, 650], fill=(252, 248, 238))
+# Half-closed sleepy eyes: thick downward arcs.
+d.arc([540, 380, 660, 500], 15, 165, fill=(24, 34, 58), width=26)
+d.arc([720, 380, 840, 500], 15, 165, fill=(24, 34, 58), width=26)
+# Small orange beak, open in a yawn.
+d.polygon([(640, 500), (745, 500), (692, 585)], fill=(255, 145, 45))
+d.ellipse([660, 520, 725, 590], fill=(120, 45, 40))
+# Cheek blush.
+d.ellipse([500, 500, 590, 565], fill=(255, 165, 150, 150))
+d.ellipse([795, 500, 885, 565], fill=(255, 165, 150, 150))
 
-def main():
-    rng = random.Random(7)
-    img = gradient((10, 26, 58), (38, 74, 110))
-    d = ImageDraw.Draw(img, "RGBA")
+# Glowing belly: the lamp. Layered gold ellipses for a soft halo.
+for grow, alpha in [(110, 38), (55, 62)]:
+    d.ellipse([470 - grow, 640 - grow, 915 + grow, 1150 + grow],
+              fill=(255, 190, 80, alpha))
+d.ellipse([470, 640, 915, 1150], fill=(255, 216, 118))
+d.ellipse([610, 770, 800, 1020], fill=(255, 240, 185))
 
-    # stars and a small crescent moon
-    for _ in range(140):
-        x, y = rng.uniform(0, 1024), rng.uniform(0, 620)
-        r = rng.uniform(1.2, 3.2)
-        d.ellipse(b([x - r, y - r, x + r, y + r]), fill=(255, 244, 200, 200))
-    d.ellipse(b([96, 84, 196, 184]), fill=(250, 231, 170, 255))
-    d.ellipse(b([132, 70, 226, 176]), fill=(13, 32, 66, 255))
+# Orange feet gripping either side of the lamp room.
+d.ellipse([430, 1080, 640, 1185], fill=(255, 145, 45))
+d.ellipse([760, 1080, 970, 1185], fill=(255, 145, 45))
 
-    # warm beam sweeping down to the sleepy boat
-    beam = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(beam)
-    bd.polygon([pt(560, 330), pt(1024, 700), pt(1024, 940), pt(560, 470)],
-               fill=(255, 205, 92, 150))
-    bd.polygon([pt(560, 360), pt(1024, 760), pt(1024, 880), pt(560, 440)],
-               fill=(255, 228, 150, 140))
-    img.paste(Image.alpha_composite(img.convert("RGBA"), beam).convert("RGB"), (0, 0))
-    d = ImageDraw.Draw(img, "RGBA")
+# One tiny sleepy boat in the beam: tilted mast, drooping sail, no crew.
+bx, by = 1690, 1560
+d.line([(bx, by - 300), (bx + 55, by)], fill=(240, 226, 200), width=20)
+d.polygon([(bx + 18, by - 285), (bx + 215, by - 40), (bx + 48, by - 30)],
+          fill=(252, 246, 230))
+d.polygon([(bx - 210, by), (bx + 250, by), (bx + 165, by + 105), (bx - 125, by + 105)],
+          fill=(214, 74, 58))
+d.ellipse([bx - 60, by + 118, bx + 150, by + 152], fill=(255, 205, 105, 120))
 
-    # sea
-    d.rectangle(b([0, 800, 1024, 1024]), fill=(16, 62, 92, 255))
-    for i in range(26):
-        y = 822 + i * 8 + rng.uniform(-3, 3)
-        x = rng.uniform(-40, 900)
-        length = rng.uniform(60, 190)
-        d.arc(b([x, y, x + length, y + 22]), 180, 360,
-              fill=(120, 190, 220, 130), width=4 * S)
-    # light path on the water under the beam
-    for i in range(12):
-        y = 830 + i * 15
-        x = 700 + rng.uniform(-30, 160)
-        d.line([pt(x, y), pt(x + rng.uniform(50, 130), y)],
-               fill=(255, 214, 120, 150), width=5 * S)
-
-    # sleepy little boat, sail drooping
-    d.polygon([pt(806, 856), pt(950, 856), pt(922, 900), pt(830, 900)],
-              fill=(146, 74, 48, 255))
-    d.line([pt(878, 856), pt(878, 742)], fill=(90, 56, 36, 255), width=7 * S)
-    d.polygon([pt(878, 748), pt(878, 848), pt(946, 848)],
-              fill=(244, 232, 205, 255))
-    d.polygon([pt(878, 748), pt(946, 848), pt(910, 812)],
-              fill=(226, 208, 176, 255))
-    d.ellipse(b([862, 820, 894, 852]), fill=(255, 205, 92, 255))  # boat lantern
-
-    # rocky island and the tiny striped tower
-    d.ellipse(b([196, 872, 640, 1006]), fill=(44, 54, 74, 255))
-    d.ellipse(b([250, 856, 590, 972]), fill=(58, 70, 92, 255))
-    tower = [(330, 900), (366, 640), (474, 640), (510, 900)]
-    d.polygon([pt(x, y) for x, y in tower], fill=(240, 238, 230, 255))
-    for i, (y0, y1) in enumerate([(640, 706), (772, 838)]):
-        t0, t1 = (y0 - 640) / 260, (y1 - 640) / 260
-        xl0, xr0 = 366 - 36 * t0, 474 + 36 * t0
-        xl1, xr1 = 366 - 36 * t1, 474 + 36 * t1
-        d.polygon([pt(xl0, y0), pt(xr0, y0), pt(xr1, y1), pt(xl1, y1)],
-                  fill=(198, 52, 52, 255))
-    d.rounded_rectangle(b([398, 812, 442, 900]), 18 * S, fill=(70, 44, 34, 255))
-    d.ellipse(b([406, 716, 434, 750]), fill=(255, 214, 120, 255))  # tower window
-    # gallery ledge the penguin stands on
-    d.rounded_rectangle(b([286, 618, 556, 652]), 14 * S, fill=(52, 60, 82, 255))
-
-    # lamp glow halo behind the penguin's head
-    glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse(b([238, 96, 620, 478]), fill=(255, 196, 84, 150))
-    glow = glow.filter(ImageFilter.GaussianBlur(46 * S))
-    img.paste(Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB"), (0, 0))
-    d = ImageDraw.Draw(img, "RGBA")
-    d.ellipse(b([356, 196, 504, 344]), fill=(255, 220, 130, 255))  # the lamp itself
-
-    # --- the penguin: far too big for the lamp room, and proud of it ---
-    body = (34, 44, 66, 255)
-    # left flipper resting on the ledge, right flipper reaching the crank
-    d.polygon([pt(268, 470), pt(168, 618), pt(238, 648), pt(306, 540)],
-              fill=body)
-    d.polygon([pt(548, 486), pt(692, 548), pt(664, 606), pt(534, 560)],
-              fill=body)
-    # body and belly (belly pressed to the glass)
-    d.ellipse(b([164, 176, 668, 692]), fill=body)
-    d.ellipse(b([318, 356, 526, 672]), fill=(250, 248, 240, 255))
-    d.ellipse(b([348, 400, 468, 560]), fill=(255, 255, 255, 90))
-    # face patch, sleepy happy eyes, beak, blush
-    d.ellipse(b([330, 232, 514, 424]), fill=(250, 248, 240, 255))
-    d.arc(b([352, 306, 404, 344]), 15, 165, fill=(30, 34, 48, 255), width=8 * S)
-    d.arc(b([442, 306, 494, 344]), 15, 165, fill=(30, 34, 48, 255), width=8 * S)
-    d.polygon([pt(398, 348), pt(452, 348), pt(425, 386)], fill=(244, 148, 44, 255))
-    d.ellipse(b([322, 352, 372, 386]), fill=(246, 160, 150, 170))
-    d.ellipse(b([476, 352, 526, 386]), fill=(246, 160, 150, 170))
-    # feet on the ledge
-    d.ellipse(b([322, 646, 418, 686]), fill=(244, 148, 44, 255))
-    d.ellipse(b([436, 646, 532, 686]), fill=(244, 148, 44, 255))
-    # red scarf, tail flying in the night breeze
-    d.polygon([pt(300, 428), pt(150, 392), pt(176, 452), pt(308, 478)],
-              fill=(198, 52, 52, 255))
-    d.rounded_rectangle(b([296, 414, 552, 478]), 30 * S, fill=(214, 62, 58, 255))
-    d.rounded_rectangle(b([296, 414, 552, 446]), 16 * S, fill=(232, 92, 84, 255))
-
-    # floppy striped nightcap under the roof
-    d.polygon([pt(318, 250), pt(420, 96), pt(196, 150), pt(168, 238)],
-              fill=(64, 110, 178, 255))
-    d.polygon([pt(286, 206), pt(372, 116), pt(300, 128), pt(232, 196)],
-              fill=(244, 232, 205, 255))
-    d.ellipse(b([140, 216, 204, 280]), fill=(250, 248, 240, 255))
-    d.rounded_rectangle(b([300, 226, 548, 272]), 22 * S, fill=(250, 248, 240, 255))
-
-    # glass lamp-room frame squeezed around him
-    d.arc(b([196, 150, 640, 660]), 180, 360, fill=(210, 232, 248, 220), width=10 * S)
-    d.line([pt(206, 404), pt(206, 632)], fill=(210, 232, 248, 200), width=9 * S)
-    d.line([pt(630, 404), pt(630, 632)], fill=(210, 232, 248, 200), width=9 * S)
-    d.line([pt(418, 156), pt(418, 226)], fill=(210, 232, 248, 160), width=7 * S)
-
-    # lighthouse roof perched on his head like a hat
-    d.polygon([pt(262, 182), pt(418, 44), pt(574, 182)], fill=(198, 52, 52, 255))
-    d.polygon([pt(418, 44), pt(574, 182), pt(470, 182)], fill=(172, 40, 44, 255))
-    d.ellipse(b([398, 34, 438, 74]), fill=(255, 205, 92, 255))
-
-    # big brass crank his flipper is turning
-    cx, cy, r = 724, 566, 80
-    d.ellipse(b([cx - r, cy - r, cx + r, cy + r]), outline=(214, 164, 74, 255),
-              width=16 * S)
-    for angle in (20, 110, 200, 290):
-        x = cx + r * math.cos(math.radians(angle))
-        y = cy + r * math.sin(math.radians(angle))
-        d.line([pt(cx, cy), pt(x, y)], fill=(214, 164, 74, 255), width=13 * S)
-    d.ellipse(b([cx - 26, cy - 26, cx + 26, cy + 26]), fill=(160, 116, 48, 255))
-    hx = cx + r * math.cos(math.radians(200))
-    hy = cy + r * math.sin(math.radians(200))
-    d.ellipse(b([hx - 24, hy - 24, hx + 24, hy + 24]), fill=(120, 72, 40, 255))
-
-    # mug of cocoa steaming on the ledge
-    d.rounded_rectangle(b([150, 566, 226, 632]), 12 * S, fill=(64, 140, 150, 255))
-    d.arc(b([214, 578, 262, 622]), 270, 90, fill=(64, 140, 150, 255), width=11 * S)
-    d.ellipse(b([158, 560, 218, 582]), fill=(122, 76, 48, 255))
-    for x in (176, 198):
-        d.arc(b([x - 14, 496, x + 14, 556]), 90, 270,
-              fill=(240, 246, 250, 190), width=6 * S)
-
-    out = Path(__file__).resolve().parent / "entry.png"
-    img.resize((1024, 1024), Image.LANCZOS).save(out, optimize=True)
-    print(out, out.stat().st_size)
-
-
-if __name__ == "__main__":
-    main()
+img = img.resize((1024, 1024), Image.LANCZOS)
+img.save("entry.png")
+print("entry.png", img.size)
