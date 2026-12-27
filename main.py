@@ -1,44 +1,31 @@
+"""Copies the finished penguin picture to the output directory.
+
+The scene is program-drawn by draw.py and committed as entry.png:
+a penguin too big for the tiny lighthouse lamp room, its glowing
+belly doing the lamp's job for one sleepy boat.
+"""
+
 import os
 import shutil
-from pathlib import Path
-
-SOURCE = Path(__file__).resolve().parent / "entry.png"
-
-
-def destinations():
-    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
-    roots = [env_dir, "/output", "./output"]
-    seen = set()
-    places = []
-    for root in roots:
-        if not root:
-            continue
-        target = Path(root) / "entry.png"
-        key = str(target)
-        if key not in seen:
-            seen.add(key)
-            places.append(target)
-    return places
-
-
-def deliver(target):
-    target.parent.mkdir(parents=True, exist_ok=True)
-    data = SOURCE.read_bytes()
-    if not data:
-        raise ValueError("entry.png is empty")
-    target.write_bytes(data)
-    return len(data)
 
 
 def main():
-    written = 0
-    for target in destinations():
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "entry.png")
+    assert os.path.getsize(src) <= 1024 * 1024
+    targets = []
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if out_dir:
+        targets.append(os.path.join(out_dir, "entry.png"))
+    targets.append("/output/entry.png")
+    targets.append(os.path.join("output", "entry.png"))
+    for path in targets:
         try:
-            deliver(target)
-            written += 1
-        except Exception:
-            continue
-    return written
+            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            shutil.copyfile(src, path)
+        except OSError:
+            pass
+    print("entry.png copied")
 
 
 if __name__ == "__main__":
