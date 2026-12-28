@@ -1,10 +1,9 @@
-"""Copies the finished penguin picture to the output directory.
+#!/usr/bin/env python3
+"""Copy the finished picture to the output directory.
 
-The scene is program-drawn by draw.py and committed as entry.png:
-a penguin too big for the tiny lighthouse lamp room, its glowing
-belly doing the lamp's job for one sleepy boat.
+The image itself is painted by paint.py in this repository and committed as
+entry.png. This entrypoint only copies it out, using the standard library.
 """
-
 import os
 import shutil
 
@@ -12,20 +11,16 @@ import shutil
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
-    assert os.path.getsize(src) <= 1024 * 1024
-    targets = []
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        targets.append(os.path.join(out_dir, "entry.png"))
-    targets.append("/output/entry.png")
-    targets.append(os.path.join("output", "entry.png"))
-    for path in targets:
-        try:
-            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-            shutil.copyfile(src, path)
-        except OSError:
-            pass
-    print("entry.png copied")
+    if not os.path.isfile(src):
+        raise SystemExit("entry.png missing beside main.py")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+        shutil.copyfile(src, os.path.join(out_dir, "entry.png"))
+    except OSError:
+        fallback = os.path.join(here, "output")
+        os.makedirs(fallback, exist_ok=True)
+        shutil.copyfile(src, os.path.join(fallback, "entry.png"))
 
 
 if __name__ == "__main__":
